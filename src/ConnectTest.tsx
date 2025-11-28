@@ -29,7 +29,7 @@ export function ConnectTest() {
         chain: berachainMainnet,
         // Pass installed wallets + hardcoded fallbacks (disables social login)
         wallets: installedWallets,
-        showAllWallets: true,
+        // showAllWallets: true,
         showThirdwebBranding: false,
       });
 
