@@ -1,6 +1,7 @@
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
 import { useAccount, useDisconnect, useConnect } from 'wagmi';
 import { useConnectModal } from 'thirdweb/react';
+import { getInstalledWallets } from 'thirdweb/wallets';
 import { thirdwebClient, berachainMainnet } from './config';
 import type { ConnectionOptions } from '@thirdweb-dev/wagmi-adapter';
 
@@ -11,20 +12,23 @@ export function ConnectTest() {
   const { connect: twConnectModal } = useConnectModal();
   const [status, setStatus] = useState<string>('');
 
+  // Get installed wallets only - no hardcoded fallbacks
+  const installedWallets = useMemo(() => {
+    return getInstalledWallets();
+  }, []);
+
   const handleConnect = async () => {
     try {
       setStatus('Opening connect modal...');
 
       // This mimics the customer's BeraWagmi.tsx logic with isEmbeddedWalletsEnabled: false
       // Call thirdweb's connect modal with showAllWallets: true
-      // Pass empty wallets array to disable social login (embedded wallets)
-      // Customer uses getInstalledWallets() but we want to test WITHOUT doing that
+      // Pass installedWallets array (with hardcoded fallbacks) to disable social login
       const wallet = await twConnectModal({
         client: thirdwebClient,
         chain: berachainMainnet,
-        // Setting wallets to empty array disables social login
-        // Should still show external wallets via showAllWallets
-        wallets: [],
+        // Pass installed wallets + hardcoded fallbacks (disables social login)
+        wallets: installedWallets,
         showAllWallets: true,
         showThirdwebBranding: false,
       });
@@ -124,11 +128,11 @@ export function ConnectTest() {
       }}>
         <strong>Test scenario:</strong>
         <ul style={{ marginTop: '10px', paddingLeft: '20px' }}>
-          <li>wallets: [] (disables social login)</li>
-          <li>showAllWallets: true (should auto-detect external wallets)</li>
-          <li>NOT calling getInstalledWallets() manually</li>
-          <li>Expected: Shows "All Wallets" button with 500+ wallets</li>
-          <li>Expected: TokenPocket and others accessible via "All Wallets"</li>
+          <li>Calls getInstalledWallets() to detect browser wallets</li>
+          <li>NO hardcoded fallback wallets</li>
+          <li>wallets: installedWallets (disables social login)</li>
+          <li>showAllWallets: true (shows "All Wallets" button)</li>
+          <li>Expected: Shows detected wallets + "All Wallets" button</li>
         </ul>
       </div>
     </div>
